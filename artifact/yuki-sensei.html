@@ -137,6 +137,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .board-tr { font-size: 14px; }
 .board-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
 .voice-mode { font-size: 12px; color: var(--board-dim); }
+.diag-link { background: none; border: none; color: var(--board-dim); text-decoration: underline; font-size: 12px; padding: 0; }
+.diag { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.diag h3 { margin: 0; font: 700 15px var(--f-display); }
+.diag pre { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; }
+.diag .row .btn { font-size: 13px; padding: 5px 11px; }
 .board .chip { background: transparent; color: var(--board-ink); border-color: color-mix(in srgb, var(--board-ink) 35%, transparent); }
 
 /* Chat */
@@ -304,6 +309,20 @@ dialog::backdrop { background: rgb(10 14 30 / .45); }
           <button class="btn chip" id="btn-slow" type="button">🐢 Despacio</button>
           <button class="btn chip" id="btn-stop" type="button" hidden>■ Parar</button>
           <span class="voice-mode" id="voice-mode">Voz: comprobando…</span>
+          <button class="diag-link" id="btn-diag" type="button">¿No se oye?</button>
+        </div>
+      </div>
+      <div class="diag" id="diag" hidden>
+        <h3>Prueba de voz <span style="font-weight:500;color:var(--muted);font-size:12px">· versión 3</span></h3>
+        <div class="row">
+          <button class="btn" id="d-claude-es" type="button">Voz de Claude (español)</button>
+          <button class="btn" id="d-claude-ja" type="button">Voz de Claude (japonés)</button>
+          <button class="btn" id="d-browser" type="button">Voz del navegador</button>
+        </div>
+        <pre id="d-log"></pre>
+        <div class="row">
+          <button class="btn primary" id="d-copy" type="button">Copiar informe</button>
+          <button class="btn" id="d-close" type="button">Cerrar</button>
         </div>
       </div>
     </section>
@@ -561,6 +580,7 @@ Ejemplo de token: {"text":"名前","reading":"なまえ"}, {"text":"は","readin
       const lines = texts.map((text, i) => ({ text: text.slice(0, 2000), language: "ja", id: "s" + i, voice: "airy", rate }));
       tts.speak(lines).catch((e) => {
         const code = e?.code;
+        dlog("lectura rechazada: " + code + (e?.reason ? "/" + e.reason : "") + " · " + (e?.message || ""));
         if (code === "stopped") return;
         if (code === "not_granted") { ttsBlocked = true; updateVoiceMode(); toast("La lectura en voz alta está desactivada para esta página. Actívala en el menú Permisos del artifact."); }
         else if (code === "unavailable" || code === "upstream_error" || code === "invalid_argument") {
@@ -579,6 +599,50 @@ Ejemplo de token: {"text":"名前","reading":"なまえ"}, {"text":"は","readin
       toast("La lectura en voz alta está desactivada. Actívala en el menú Permisos del artifact.");
     }
   }
+  // ---- Diagnóstico de voz ----
+  const diagLines = [];
+  function dlog(msg) {
+    const t = new Date().toLocaleTimeString();
+    diagLines.push(t + "  " + msg); if (diagLines.length > 80) diagLines.shift();
+    const pre = $("d-log"); if (pre) { pre.textContent = diagLines.join("\n"); pre.scrollTop = pre.scrollHeight; }
+  }
+  async function diagSummary() {
+    dlog("versión 3 · " + navigator.userAgent.replace(/\s*\(.*?\)\s*/, " ").slice(0, 90));
+    dlog("window.claude: " + (window.claude?.use ? "sí" : "NO"));
+    dlog("voz de Claude (tts): " + (tts ? "disponible" : ttsChecked ? "NO ofrecida en esta vista (null)" : "todavía comprobando"));
+    if (tts) {
+      try { dlog("  idiomas: " + ((await tts.languages?.()) || ["(sin dato)"]).join(", ")); } catch (e) { dlog("  idiomas: error " + (e?.code || e)); }
+      try { dlog("  voces: " + (await tts.voices()).join(", ")); } catch (e) { dlog("  voces: error " + (e?.code || e)); }
+      dlog("  bloqueada: " + ttsBlocked + " · rota: " + ttsBroken + " · activa: " + tts.active());
+    }
+    if (hasBrowserVoice) {
+      const vs = speechSynthesis.getVoices();
+      const ja = vs.filter((v) => (v.lang || "").toLowerCase().startsWith("ja"));
+      dlog("voz del navegador: " + vs.length + " voces, " + ja.length + " japonesas" + (ja.length ? " (" + ja.map((v) => v.name).join(", ").slice(0, 120) + ")" : ""));
+    } else dlog("voz del navegador: NO disponible");
+    dlog("modo elegido: " + voiceMode());
+  }
+  function diagClaude(text, language) {
+    if (!tts) { dlog("✗ voz de Claude no disponible en esta vista"); return; }
+    dlog("→ tts.speak(" + language + ")…");
+    const t0 = performance.now();
+    tts.speak(text, { language, voice: "airy" })
+      .then((r) => dlog("✓ terminó: playedMs=" + r?.playedMs + " (" + Math.round(performance.now() - t0) + " ms)"))
+      .catch((e) => dlog("✗ rechazo: code=" + e?.code + (e?.reason ? " reason=" + e.reason : "") + " · " + (e?.message || "")));
+  }
+  function diagBrowser() {
+    if (!hasBrowserVoice) { dlog("✗ speechSynthesis no existe"); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance("こんにちは。わたしはゆきです。");
+    u.lang = "ja-JP"; if (jaVoice) u.voice = jaVoice;
+    u.onstart = () => dlog("✓ navegador: empezó (" + (jaVoice ? jaVoice.name : "voz por defecto") + ")");
+    u.onend = () => dlog("✓ navegador: terminó");
+    u.onerror = (ev) => dlog("✗ navegador: error " + ev.error);
+    dlog("→ speechSynthesis.speak…");
+    speechSynthesis.speak(u);
+    setTimeout(() => { if (!speechSynthesis.speaking && !speechSynthesis.pending) dlog("  (2 s después: el navegador no está hablando)"); }, 2000);
+  }
+
   function stopSpeaking() {
     if (tts && voiceMode() === "claude") tts.stop().catch(() => {});
     if (hasBrowserVoice) speechSynthesis.cancel();
@@ -899,6 +963,18 @@ Ejemplo de token: {"text":"名前","reading":"なまえ"}, {"text":"は","readin
   $("btn-replay").addEventListener("click", () => lastTurn && speakTurn(lastTurn));
   $("btn-slow").addEventListener("click", () => lastTurn && speakTurn(lastTurn, 0.75));
   $("btn-stop").addEventListener("click", stopSpeaking);
+  $("btn-diag").addEventListener("click", () => { $("diag").hidden = false; diagSummary(); $("diag").scrollIntoView({ block: "nearest" }); });
+  $("d-close").addEventListener("click", () => ($("diag").hidden = true));
+  $("d-claude-es").addEventListener("click", () => diagClaude("Hola, soy Yuki. Esto es una prueba de voz.", "es"));
+  $("d-claude-ja").addEventListener("click", () => diagClaude("こんにちは。わたしはゆきです。", "ja"));
+  $("d-browser").addEventListener("click", diagBrowser);
+  $("d-copy").addEventListener("click", () => {
+    const txt = diagLines.join("\n");
+    navigator.clipboard?.writeText(txt).then(() => toast("Informe copiado. Pégamelo en el chat."), () => {
+      const r = document.createRange(); r.selectNodeContents($("d-log")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      toast("Selecciona el texto y cópialo con Ctrl+C.");
+    });
+  });
   $("board-tr").addEventListener("click", (e) => e.currentTarget.classList.toggle("reveal"));
   $("btn-new").addEventListener("click", () => { if (busy) return; stopSpeaking(); state.turns = []; scheduleSave(); render(); });
   [["t-furigana", "furigana"], ["t-romaji", "romaji"], ["t-translation", "translation"], ["t-voice", "voice"]].forEach(([id, k]) => {
@@ -957,6 +1033,7 @@ Ejemplo de token: {"text":"名前","reading":"なまえ"}, {"text":"は","readin
         if (s === "idle" && (reason === "unavailable" || reason === "upstream_error")) { ttsBroken = true; updateVoiceMode(); toast("La voz de Claude falló (" + reason + "). Pulsa 🔊 para usar la del navegador."); }
       });
       t.onLine(({ id }) => markLine(id));
+      t.onState(({ state: st, reason }) => dlog("tts estado: " + st + (reason ? " (" + reason + ")" : "")));
     }).catch(() => { ttsChecked = true; updateVoiceMode(); });
     caps.dictation.then((d) => { dict = d; bindDictation(); }).catch(() => {});
     Promise.all([caps.db, caps.user]).then(async ([db, user]) => {
