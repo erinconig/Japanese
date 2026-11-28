@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ゆき先生 · Aprende japonés conversando</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">雪</span>
+      <div>
+        <div class="brand-title">ゆき先生</div>
+        <div class="brand-sub">Tu profesora de japonés</div>
+      </div>
+    </div>
+    <nav class="topbar-actions">
+      <button class="btn ghost" id="btn-vocab" title="Tu vocabulario">
+        <span aria-hidden="true">単語帳</span><span class="label">Vocabulario</span>
+        <span class="badge" id="vocab-count">0</span>
+      </button>
+      <button class="btn ghost" id="btn-settings" title="Ajustes"><span aria-hidden="true">⚙︎</span><span class="label">Ajustes</span></button>
+      <button class="btn" id="btn-new" title="Empezar una lección nueva"><span aria-hidden="true">＋</span><span class="label">Nueva lección</span></button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <!-- Escenario: avatar + pizarra -->
+    <section class="stage" aria-label="Profesora">
+      <div class="avatar-card">
+        <div class="avatar-bg" aria-hidden="true">
+          <span class="flake f1">❄</span><span class="flake f2">❄</span><span class="flake f3">❄</span>
+        </div>
+        <svg id="avatar" class="avatar" viewBox="0 0 200 220" data-emotion="happy" data-mouth="closed" role="img" aria-label="Yuki-sensei">
+          <!-- pelo trasero -->
+          <path class="hair" d="M38 96c-6-52 30-80 62-80s70 26 62 82c-2 30 6 58 10 84H28c6-28 12-54 10-86z" />
+          <!-- cuello y cuerpo -->
+          <rect class="skin" x="88" y="140" width="24" height="26" rx="8" />
+          <path class="cardigan" d="M30 220c4-40 30-58 70-58s66 18 70 58z" />
+          <path class="shirt" d="M84 164l16 30 16-30c-5-2-10-3-16-3s-11 1-16 3z" />
+          <circle class="button" cx="100" cy="204" r="2.6" />
+          <!-- cara -->
+          <ellipse class="skin" cx="100" cy="98" rx="50" ry="54" />
+          <ellipse class="skin ear" cx="50" cy="104" rx="7" ry="11" />
+          <ellipse class="skin ear" cx="150" cy="104" rx="7" ry="11" />
+          <!-- rubor -->
+          <ellipse class="blush" cx="70" cy="118" rx="10" ry="5.5" />
+          <ellipse class="blush" cx="130" cy="118" rx="10" ry="5.5" />
+          <!-- ojos -->
+          <g class="eyes">
+            <g class="eye open" transform="translate(78 100)">
+              <ellipse class="iris" rx="8" ry="10.5" />
+              <ellipse class="pupil" cx="0" cy="1.5" rx="4.6" ry="6" />
+              <circle class="shine" cx="2.8" cy="-4" r="2.6" />
+              <circle class="shine" cx="-3" cy="4" r="1.1" />
+            </g>
+            <g class="eye open" transform="translate(122 100)">
+              <ellipse class="iris" rx="8" ry="10.5" />
+              <ellipse class="pupil" cx="0" cy="1.5" rx="4.6" ry="6" />
+              <circle class="shine" cx="2.8" cy="-4" r="2.6" />
+              <circle class="shine" cx="-3" cy="4" r="1.1" />
+            </g>
+            <path class="eye-arc" d="M69 102q9-9 18 0" />
+            <path class="eye-arc" d="M113 102q9-9 18 0" />
+          </g>
+          <!-- cejas -->
+          <path class="brow brow-l" d="M68 82q10-6 20-1" />
+          <path class="brow brow-r" d="M112 81q10-5 20 1" />
+          <!-- boca -->
+          <g class="mouth">
+            <path class="m-closed" d="M90 128q10 8 20 0" />
+            <path class="m-half" d="M90 127q10 10 20 0q-10 3-20 0z" />
+            <path class="m-open" d="M89 126q11 16 22 0q-11 4-22 0z" />
+            <ellipse class="m-o" cx="100" cy="131" rx="5" ry="6" />
+            <path class="m-flat" d="M93 130q7 2 14 0" />
+          </g>
+          <!-- flequillo -->
+          <path class="hair" d="M48 92c0-40 22-60 52-60s54 22 52 60c-10-10-18-24-20-38-8 14-26 22-46 22 6-6 8-12 8-18-12 14-28 26-46 34z" />
+          <!-- horquilla de copo de nieve -->
+          <g class="clip" transform="translate(132 54) rotate(18)">
+            <path d="M0-9V9M-8-4.5L8 4.5M-8 4.5L8-4.5" />
+            <circle r="2.4" />
+          </g>
+          <!-- elementos de emoción -->
+          <text class="fx fx-think" x="156" y="52">?</text>
+          <text class="fx fx-surprise" x="152" y="56">!</text>
+          <g class="fx fx-sparkle" transform="translate(158 60)"><path d="M0-8L2-2 8 0 2 2 0 8-2 2-8 0-2-2z" /></g>
+        </svg>
+        <div class="nameplate">
+          <span class="np-name">ゆき先生</span>
+          <span class="np-status" id="status">待っています · esperando</span>
+        </div>
+      </div>
+
+      <div class="board" id="board" aria-live="polite">
+        <div class="board-jp" id="board-jp">こんにちは！</div>
+        <div class="board-romaji" id="board-romaji">Konnichiwa!</div>
+        <div class="board-tr" id="board-tr">¡Hola!</div>
+        <div class="board-actions">
+          <button class="chip" id="btn-replay" title="Volver a escuchar">🔊 Repetir</button>
+          <button class="chip" id="btn-slow" title="Escuchar despacio">🐢 Despacio</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Conversación -->
+    <section class="chat" aria-label="Conversación">
+      <div class="chat-head">
+        <div>
+          <div class="chat-topic" id="chat-topic">—</div>
+          <div class="chat-level" id="chat-level">—</div>
+        </div>
+        <div class="toggles">
+          <label class="toggle"><input type="checkbox" id="t-furigana" /> <span>ふりがな</span></label>
+          <label class="toggle"><input type="checkbox" id="t-romaji" /> <span>Romaji</span></label>
+          <label class="toggle"><input type="checkbox" id="t-translation" /> <span>Traducción</span></label>
+        </div>
+      </div>
+      <div class="log" id="log"></div>
+
+      <div class="suggestions" id="suggestions"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <button type="button" class="icon-btn" id="btn-mic" title="Hablar en japonés" aria-label="Hablar">🎤</button>
+        <textarea id="input" rows="1" placeholder="Escribe en japonés, romaji o español…" aria-label="Tu mensaje"></textarea>
+        <button type="submit" class="icon-btn send" id="btn-send" title="Enviar" aria-label="Enviar">➤</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Onboarding / ajustes -->
+  <dialog id="dlg-settings" class="modal">
+    <form method="dialog" id="settings-form">
+      <h2 id="settings-title">はじめまして！</h2>
+      <p class="muted" id="settings-intro">Cuéntame un poco sobre ti para preparar tu clase.</p>
+      <label class="field">
+        <span>¿Cómo te llamas?</span>
+        <input name="name" required maxlength="40" placeholder="Tu nombre" />
+      </label>
+      <fieldset class="field">
+        <legend>Tu nivel</legend>
+        <div class="levels">
+          <label><input type="radio" name="level" value="principiante" /> <b>Principiante</b><small>No sé kana todavía</small></label>
+          <label><input type="radio" name="level" value="basico" /> <b>Básico</b><small>≈ JLPT N5</small></label>
+          <label><input type="radio" name="level" value="intermedio" /> <b>Intermedio</b><small>≈ N4 – N3</small></label>
+          <label><input type="radio" name="level" value="avanzado" /> <b>Avanzado</b><small>≈ N2 +</small></label>
+        </div>
+      </fieldset>
+      <label class="field">
+        <span>¿De qué quieres hablar?</span>
+        <select name="topic" id="topic-select"></select>
+      </label>
+      <label class="field" id="custom-topic-wrap" hidden>
+        <span>Tu tema</span>
+        <input name="customTopic" maxlength="80" placeholder="Ej.: preparar un viaje a Kioto" />
+      </label>
+      <details class="field">
+        <summary>Voz</summary>
+        <label class="field inline"><input type="checkbox" name="autoSpeak" /> Leer en voz alta automáticamente</label>
+        <label class="field">
+          <span>Velocidad de la voz: <output id="rate-out">0.9</output></span>
+          <input type="range" name="rate" min="0.5" max="1.3" step="0.05" />
+        </label>
+        <label class="field"><span>Voz japonesa</span><select name="voice" id="voice-select"></select></label>
+      </details>
+      <div class="modal-actions">
+        <button class="btn ghost" value="cancel" id="settings-cancel" formnovalidate>Cancelar</button>
+        <button class="btn" value="ok" id="settings-ok">始めましょう！ Empezar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Vocabulario -->
+  <dialog id="dlg-vocab" class="modal wide">
+    <div class="vocab-head">
+      <h2>単語帳 · Tu vocabulario</h2>
+      <div class="vocab-actions">
+        <button class="btn" id="btn-review">Repasar</button>
+        <button class="btn ghost" id="vocab-close">Cerrar</button>
+      </div>
+    </div>
+    <div id="vocab-list" class="vocab-list"></div>
+    <div id="review" class="review" hidden>
+      <div class="card" id="card">
+        <div class="card-word" id="card-word"></div>
+        <div class="card-back" id="card-back" hidden>
+          <div class="card-reading" id="card-reading"></div>
+          <div class="card-meaning" id="card-meaning"></div>
+        </div>
+      </div>
+      <div class="review-actions">
+        <button class="btn ghost" id="card-speak">🔊</button>
+        <button class="btn ghost" id="card-flip">Mostrar</button>
+        <button class="btn warn" id="card-again" hidden>Otra vez</button>
+        <button class="btn ok" id="card-good" hidden>¡La sé!</button>
+      </div>
+      <div class="muted center" id="review-progress"></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="avatar.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

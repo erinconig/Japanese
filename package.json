@@ -1,0 +1,31 @@
+{
+  "name": "yuki-sensei",
+  "version": "1.0.0",
+  "description": "Profesora de japonés conversacional con avatar",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --import tsx server/index.ts",
+    "dev": "node --env-file-if-exists=.env --watch --import tsx server/index.ts",
+    "demo": "MOCK_TEACHER=1 node --import tsx server/index.ts",
+    "typecheck": "tsc"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erinconig/Japanese.git"
+  },
+  "bugs": {
+    "url": "https://github.com/erinconig/Japanese/issues"
+  },
+  "homepage": "https://github.com/erinconig/Japanese#readme",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "private": true
+}
