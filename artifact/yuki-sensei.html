@@ -1,0 +1,921 @@
+<title>Yuki-sensei</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: aula de dos columnas — la profesora y su pizarra a la izquierda, la conversación a la derecha; en móvil se apilan. */
+:root {
+  --paper: #f3f5f9;        /* washi con un punto azulado */
+  --card: #ffffff;
+  --ink: #1d2540;          /* tinta 藍 */
+  --muted: #5d6685;
+  --line: #dde2ee;
+  --ai: #33468f;           /* índigo, acento */
+  --ai-soft: #e6eaf7;
+  --sakura: #e8879b;
+  --board: #23413a;        /* pizarra 黒板 */
+  --board-ink: #f1f5ee;
+  --board-dim: #b9cbbf;
+  --ok: #2f7d57;  --ok-soft: #e3f3ea;
+  --bad: #b5433f; --bad-soft: #fbe9e7;
+  --skin: #f8dccb; --hair: #2a2f4a; --cardigan: #5e78c4; --shirt: #ffffff;
+  --f-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+  --f-body: "Nunito", "Noto Sans JP", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-jp: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #121626; --card: #1a1f33; --ink: #e8ebf5; --muted: #9aa3c0; --line: #2b3250;
+  --ai: #8fa3ec; --ai-soft: #252d4d; --sakura: #e893a6;
+  --board: #1c332e; --board-ink: #eef4ec; --board-dim: #9fb8aa;
+  --ok: #6cc597; --ok-soft: #17322a; --bad: #f08a83; --bad-soft: #3a1f22;
+  --skin: #f3d3c1; --hair: #1b1f35; --cardigan: #4c64ad; --shirt: #e9ecf5;
+  color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+  --paper: #121626; --card: #1a1f33; --ink: #e8ebf5; --muted: #9aa3c0; --line: #2b3250;
+  --ai: #8fa3ec; --ai-soft: #252d4d; --sakura: #e893a6;
+  --board: #1c332e; --board-ink: #eef4ec; --board-dim: #9fb8aa;
+  --ok: #6cc597; --ok-soft: #17322a; --bad: #f08a83; --bad-soft: #3a1f22;
+  --skin: #f3d3c1; --hair: #1b1f35; --cardigan: #4c64ad; --shirt: #e9ecf5;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background: var(--paper); color: var(--ink); font: 15px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--ai); outline-offset: 2px; }
+.jp { font-family: var(--f-jp); }
+
+.app { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--ai); color: var(--card); font: 700 20px var(--f-display); }
+.brand-title { font: 700 19px/1.1 var(--f-display); }
+.brand-sub { color: var(--muted); font-size: 12.5px; }
+.top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 14px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.btn:hover { border-color: var(--ai); }
+.btn.primary { background: var(--ai); border-color: var(--ai); color: var(--card); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.badge { background: var(--ai-soft); color: var(--ai); border-radius: 999px; padding: 0 7px; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.layout { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0; }
+@media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* Escenario */
+.stage { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.avatar-card { position: relative; border-radius: var(--r); overflow: hidden; background: linear-gradient(180deg, var(--ai-soft), var(--card)); border: 1px solid var(--line); padding: 14px 14px 0; display: flex; flex-direction: column; align-items: center; }
+.avatar { width: min(100%, 240px); height: auto; display: block; }
+@media (max-width: 820px) { .avatar { width: 150px; } .avatar-card { flex-direction: row; gap: 12px; padding-bottom: 0; align-items: flex-end; } }
+.nameplate { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 4px 10px; flex-wrap: wrap; }
+.np-name { font: 700 16px var(--f-display); }
+.np-status { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.np-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.np-status[data-s="thinking"]::before { background: var(--sakura); animation: pulse 1s infinite; }
+.np-status[data-s="speaking"]::before { background: var(--ok); animation: pulse .6s infinite; }
+.np-status[data-s="listening"]::before { background: var(--bad); animation: pulse .8s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+
+/* Avatar SVG */
+.avatar .hair { fill: var(--hair); }
+.avatar .skin { fill: var(--skin); }
+.avatar .cardigan { fill: var(--cardigan); }
+.avatar .shirt { fill: var(--shirt); }
+.avatar .button { fill: var(--shirt); }
+.avatar .iris { fill: #2b2a3d; }
+.avatar .pupil { fill: #4b5fa8; }
+.avatar .shine { fill: #fff; }
+.avatar .eye-arc, .avatar .brow, .avatar .mouth path { fill: none; stroke: #4a3a3a; stroke-width: 3; stroke-linecap: round; }
+.avatar .mouth .m-half, .avatar .mouth .m-open { fill: #b5525e; stroke-width: 2.4; }
+.avatar .mouth .m-o { fill: #b5525e; }
+.avatar .blush { fill: var(--sakura); opacity: .35; transition: opacity .3s; }
+.avatar .clip path { stroke: #cfe0ff; stroke-width: 2.4; stroke-linecap: round; }
+.avatar .clip circle { fill: #cfe0ff; }
+.avatar .fx { opacity: 0; transition: opacity .25s; font: 700 26px var(--f-display); fill: var(--ai); }
+.avatar .fx-sparkle path { fill: #f2c94c; }
+.avatar .eye { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+.avatar .eye-arc { opacity: 0; }
+.avatar .mouth > * { opacity: 0; }
+.avatar[data-mouth="closed"] .m-closed, .avatar[data-mouth="half"] .m-half, .avatar[data-mouth="open"] .m-open { opacity: 1; }
+.avatar .brow { transition: transform .25s; transform-box: fill-box; transform-origin: center; }
+/* emociones */
+.avatar[data-emotion="happy"] .blush, .avatar[data-emotion="proud"] .blush { opacity: .6; }
+.avatar[data-emotion="proud"] .eye { opacity: 0; }
+.avatar[data-emotion="proud"] .eye-arc { opacity: 1; }
+.avatar[data-emotion="proud"] .fx-sparkle, .avatar[data-emotion="encouraging"] .fx-sparkle { opacity: 1; }
+.avatar[data-emotion="thinking"] .fx-think { opacity: 1; }
+.avatar[data-emotion="thinking"] .pupil { transform: translate(2px, -3px); }
+.avatar[data-emotion="thinking"] .brow-l { transform: translateY(-3px) rotate(-6deg); }
+.avatar[data-emotion="thinking"][data-mouth="closed"] .m-closed { opacity: 0; }
+.avatar[data-emotion="thinking"][data-mouth="closed"] .m-flat { opacity: 1; }
+.avatar[data-emotion="surprised"] .fx-surprise { opacity: 1; }
+.avatar[data-emotion="surprised"] .brow { transform: translateY(-5px); }
+.avatar[data-emotion="surprised"][data-mouth="closed"] .m-closed { opacity: 0; }
+.avatar[data-emotion="surprised"][data-mouth="closed"] .m-o { opacity: 1; }
+.avatar[data-emotion="encouraging"] .brow-l { transform: rotate(-5deg); }
+.avatar[data-emotion="encouraging"] .brow-r { transform: rotate(5deg); }
+@media (prefers-reduced-motion: reduce) { .avatar .eye, .np-status::before { animation: none; } }
+
+/* Pizarra */
+.board { background: var(--board); color: var(--board-ink); border-radius: var(--r); padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--board) 70%, #000 30%); min-width: 0; }
+.board-label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--board-dim); }
+.board-jp { font: 500 26px/1.9 var(--f-jp); word-break: break-word; }
+.board-jp .seg { border-radius: 6px; padding: 0 2px; transition: background .2s; }
+.board-jp .seg.now { background: color-mix(in srgb, var(--board-ink) 16%, transparent); }
+.board-jp rt { font-size: 11px; color: var(--board-dim); }
+.board-romaji { color: var(--board-dim); font-size: 14px; }
+.board-tr { font-size: 14px; }
+.board-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.board .chip { background: transparent; color: var(--board-ink); border-color: color-mix(in srgb, var(--board-ink) 35%, transparent); }
+
+/* Chat */
+.chat { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; min-width: 0; min-height: 520px; max-height: calc(100vh - 110px); }
+@media (max-width: 820px) { .chat { max-height: none; min-height: 60vh; } }
+.chat-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.chat-topic { font: 700 15px var(--f-display); }
+.chat-level { color: var(--muted); font-size: 12.5px; }
+.toggles { display: flex; gap: 6px; flex-wrap: wrap; }
+.toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; user-select: none; }
+.toggle:has(input:checked) { background: var(--ai-soft); border-color: var(--ai); color: var(--ai); }
+.toggle input { accent-color: var(--ai); margin: 0; }
+.log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.msg { display: flex; flex-direction: column; gap: 8px; max-width: 92%; min-width: 0; }
+.msg.me { align-self: flex-end; align-items: flex-end; }
+.bubble { background: var(--paper); border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 10px 14px; min-width: 0; overflow-wrap: anywhere; }
+.msg.me .bubble { background: var(--ai); color: var(--card); border-color: var(--ai); border-radius: 16px 16px 4px 16px; font-family: var(--f-jp); }
+.msg.event .bubble { background: transparent; border-style: dashed; color: var(--muted); font-size: 13px; }
+.sample-tag { align-self: flex-start; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.seg-row { display: flex; gap: 8px; align-items: flex-start; }
+.seg-row + .seg-row { margin-top: 8px; }
+.seg-jp { font: 500 18px/1.9 var(--f-jp); }
+.seg-jp rt { font-size: 10.5px; color: var(--muted); }
+.seg-romaji { color: var(--muted); font-size: 13px; }
+.seg-tr { font-size: 13.5px; }
+.hide-furigana rt { visibility: hidden; }
+.hide-romaji .seg-romaji, .hide-romaji .board-romaji, .hide-romaji .sug-romaji { display: none; }
+.hide-translation .seg-tr, .hide-translation .board-tr { filter: blur(5px); cursor: pointer; transition: filter .2s; }
+.hide-translation .seg-tr.reveal, .hide-translation .board-tr.reveal { filter: none; }
+.speak { border: none; background: none; padding: 2px; font-size: 15px; line-height: 1; opacity: .7; flex: none; margin-top: 6px; }
+.speak:hover { opacity: 1; }
+.note { background: var(--ai-soft); border-radius: 12px; padding: 9px 12px; font-size: 14px; }
+.note b { color: var(--ai); }
+.fix { border-radius: 12px; padding: 9px 12px; font-size: 14px; background: var(--bad-soft); display: flex; flex-direction: column; gap: 3px; }
+.fix .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--bad); font-weight: 700; }
+.fix .orig { font-family: var(--f-jp); text-decoration: line-through; color: var(--muted); }
+.fix .corr { font-family: var(--f-jp); color: var(--ok); font-weight: 700; }
+.vocab-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.vchip { display: inline-flex; gap: 6px; align-items: baseline; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; background: var(--card); }
+.vchip .w { font-family: var(--f-jp); font-weight: 700; }
+.vchip .m { color: var(--muted); }
+.vchip.saved::after { content: "✓"; color: var(--ok); font-weight: 700; }
+.typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: dot 1.2s infinite; }
+.typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+
+.suggestions { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 8px; }
+.sug { text-align: left; border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; max-width: 100%; }
+.sug:hover { border-color: var(--ai); }
+.sug-jp { font-family: var(--f-jp); font-weight: 500; }
+.sug-romaji, .sug-mean { font-size: 12px; color: var(--muted); }
+.composer { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+.composer textarea { flex: 1; min-width: 0; resize: none; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: 16px/1.4 var(--f-jp); background: var(--paper); color: var(--ink); max-height: 140px; }
+.icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; font-size: 18px; flex: none; }
+.icon-btn.send { background: var(--ai); color: var(--card); border-color: var(--ai); }
+.icon-btn.rec { background: var(--bad); border-color: var(--bad); color: var(--card); }
+.icon-btn[disabled] { opacity: .5; cursor: default; }
+
+/* Inicio */
+.start { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px; }
+.start h2 { margin: 0; font: 700 22px var(--f-display); text-wrap: balance; }
+.start p { margin: 0; color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span, .field legend { font-weight: 700; font-size: 13.5px; }
+.field input, .field select { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: 15px var(--f-body); background: var(--card); color: var(--ink); }
+fieldset.field { border: none; padding: 0; margin: 0; }
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.levels label { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; display: flex; flex-direction: column; cursor: pointer; }
+.levels label:has(input:checked) { border-color: var(--ai); background: var(--ai-soft); }
+.levels input { position: absolute; opacity: 0; pointer-events: none; }
+.levels b { font-size: 14px; }
+.levels small { color: var(--muted); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* Diálogos */
+dialog { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); padding: 18px; width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+dialog::backdrop { background: rgb(10 14 30 / .45); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.dlg-head h2 { margin: 0; font: 700 19px var(--f-display); }
+.vlist { display: flex; flex-direction: column; }
+.vitem { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.vitem .w { font: 700 18px var(--f-jp); }
+.vitem .r { font-size: 12.5px; color: var(--muted); }
+.vitem .lvl { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.empty { color: var(--muted); text-align: center; padding: 24px 8px; }
+.card { border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); padding: 28px 16px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
+.card .w { font: 700 40px var(--f-jp); }
+.card .r { color: var(--muted); }
+.card .m { font-size: 18px; }
+.center { text-align: center; color: var(--muted); font-size: 13px; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100vw - 32px); z-index: 20; }
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">雪</span>
+      <div>
+        <div class="brand-title">ゆき先生</div>
+        <div class="brand-sub">Tu profesora de japonés</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btn-vocab" type="button"><span class="jp" aria-hidden="true">単語帳</span> Vocabulario <span class="badge" id="vocab-count">0</span></button>
+      <button class="btn" id="btn-new" type="button" hidden>＋ Nueva lección</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="stage" aria-label="Profesora">
+      <div class="avatar-card">
+        <svg id="avatar" class="avatar" viewBox="0 0 200 220" data-emotion="happy" data-mouth="closed" role="img" aria-label="Yuki-sensei">
+          <path class="hair" d="M38 96c-6-52 30-80 62-80s70 26 62 82c-2 30 6 58 10 84H28c6-28 12-54 10-86z"/>
+          <rect class="skin" x="88" y="140" width="24" height="26" rx="8"/>
+          <path class="cardigan" d="M30 220c4-40 30-58 70-58s66 18 70 58z"/>
+          <path class="shirt" d="M84 164l16 30 16-30c-5-2-10-3-16-3s-11 1-16 3z"/>
+          <circle class="button" cx="100" cy="206" r="2.6"/>
+          <ellipse class="skin" cx="100" cy="98" rx="50" ry="54"/>
+          <ellipse class="skin" cx="50" cy="104" rx="7" ry="11"/>
+          <ellipse class="skin" cx="150" cy="104" rx="7" ry="11"/>
+          <ellipse class="blush" cx="70" cy="118" rx="10" ry="5.5"/>
+          <ellipse class="blush" cx="130" cy="118" rx="10" ry="5.5"/>
+          <g class="eyes">
+            <g transform="translate(78 100)"><g class="eye">
+              <ellipse class="iris" rx="8" ry="10.5"/><ellipse class="pupil" cy="1.5" rx="4.6" ry="6"/>
+              <circle class="shine" cx="2.8" cy="-4" r="2.6"/><circle class="shine" cx="-3" cy="4" r="1.1"/>
+            </g></g>
+            <g transform="translate(122 100)"><g class="eye">
+              <ellipse class="iris" rx="8" ry="10.5"/><ellipse class="pupil" cy="1.5" rx="4.6" ry="6"/>
+              <circle class="shine" cx="2.8" cy="-4" r="2.6"/><circle class="shine" cx="-3" cy="4" r="1.1"/>
+            </g></g>
+            <path class="eye-arc" d="M69 102q9-9 18 0"/>
+            <path class="eye-arc" d="M113 102q9-9 18 0"/>
+          </g>
+          <path class="brow brow-l" d="M68 82q10-6 20-1"/>
+          <path class="brow brow-r" d="M112 81q10-5 20 1"/>
+          <g class="mouth">
+            <path class="m-closed" d="M90 128q10 8 20 0"/>
+            <path class="m-half" d="M90 127q10 10 20 0q-10 3-20 0z"/>
+            <path class="m-open" d="M89 126q11 16 22 0q-11 4-22 0z"/>
+            <ellipse class="m-o" cx="100" cy="131" rx="5" ry="6"/>
+            <path class="m-flat" d="M93 130q7 2 14 0"/>
+          </g>
+          <path class="hair" d="M48 92c0-40 22-60 52-60s54 22 52 60c-10-10-18-24-20-38-8 14-26 22-46 22 6-6 8-12 8-18-12 14-28 26-46 34z"/>
+          <g class="clip" transform="translate(132 54) rotate(18)"><path d="M0-9V9M-8-4.5L8 4.5M-8 4.5L8-4.5"/><circle r="2.4"/></g>
+          <text class="fx fx-think" x="156" y="52">?</text>
+          <text class="fx fx-surprise" x="154" y="56">!</text>
+          <g class="fx fx-sparkle" transform="translate(160 60)"><path d="M0-8L2-2 8 0 2 2 0 8-2 2-8 0-2-2z"/></g>
+        </svg>
+        <div class="nameplate">
+          <span class="np-name">ゆき先生 <span style="font-weight:500;color:var(--muted);font-size:13px">Yuki-sensei</span></span>
+          <span class="np-status" id="status" data-s="idle">esperándote</span>
+        </div>
+      </div>
+
+      <div class="board" aria-live="polite">
+        <div class="board-label">黒板 · pizarra</div>
+        <div class="board-jp" id="board-jp"></div>
+        <div class="board-romaji" id="board-romaji"></div>
+        <div class="board-tr" id="board-tr"></div>
+        <div class="board-actions">
+          <button class="btn chip" id="btn-replay" type="button">🔊 Escuchar</button>
+          <button class="btn chip" id="btn-slow" type="button">🐢 Despacio</button>
+          <button class="btn chip" id="btn-stop" type="button" hidden>■ Parar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="chat" aria-label="Conversación" id="chat">
+      <div class="chat-head">
+        <div>
+          <div class="chat-topic" id="chat-topic">Tu primera clase</div>
+          <div class="chat-level" id="chat-level">Elige nivel y tema para empezar</div>
+        </div>
+        <div class="toggles">
+          <label class="toggle"><input type="checkbox" id="t-furigana" checked> <span class="jp">ふりがな</span></label>
+          <label class="toggle"><input type="checkbox" id="t-romaji" checked> Romaji</label>
+          <label class="toggle"><input type="checkbox" id="t-translation" checked> Traducción</label>
+          <label class="toggle"><input type="checkbox" id="t-voice" checked> Voz</label>
+        </div>
+      </div>
+      <div class="log" id="log"></div>
+      <div class="suggestions" id="suggestions"></div>
+      <form class="composer" id="composer" autocomplete="off" hidden>
+        <button type="button" class="icon-btn" id="btn-mic" title="Hablar en japonés" aria-label="Hablar en japonés" hidden>🎤</button>
+        <textarea id="input" rows="1" placeholder="Escribe en japonés, romaji o español…" aria-label="Tu mensaje"></textarea>
+        <button type="submit" class="icon-btn send" id="btn-send" title="Enviar" aria-label="Enviar">➤</button>
+      </form>
+    </section>
+  </div>
+</div>
+
+<dialog id="dlg-vocab">
+  <div class="dlg-head">
+    <h2><span class="jp">単語帳</span> · Tu vocabulario</h2>
+    <div class="row">
+      <button class="btn primary" id="btn-review" type="button">Repasar</button>
+      <button class="btn" id="btn-vclose" type="button">Cerrar</button>
+    </div>
+  </div>
+  <div id="vlist" class="vlist"></div>
+  <div id="review" hidden>
+    <div class="card">
+      <div class="w" id="c-word"></div>
+      <div id="c-back" hidden><div class="r" id="c-reading"></div><div class="m" id="c-meaning"></div></div>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:12px">
+      <button class="btn" id="c-speak" type="button">🔊</button>
+      <button class="btn" id="c-flip" type="button">Mostrar</button>
+      <button class="btn" id="c-again" type="button" hidden>Otra vez</button>
+      <button class="btn primary" id="c-good" type="button" hidden>¡La sé!</button>
+    </div>
+    <p class="center" id="c-progress"></p>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  // ---------- Contenido fijo ----------
+  const LEVELS = {
+    principiante: "Principiante (no sé kana)",
+    basico: "Básico (≈ JLPT N5)",
+    intermedio: "Intermedio (≈ N4–N3)",
+    avanzado: "Avanzado (≈ N2+)",
+  };
+  const TOPICS = [
+    "Saludos y presentaciones", "Hiragana desde cero", "En el restaurante", "De compras y precios",
+    "Números, horas y fechas", "Mi familia", "Aficiones y fin de semana", "Pedir direcciones",
+    "Viajar en tren por Japón", "El tiempo y las estaciones", "Mi rutina diaria", "Conversación libre",
+  ];
+
+  const RULES = `Eres Yuki-sensei (ゆき先生), una profesora de japonés cálida, paciente y con sentido del humor. Das clases particulares a un alumno hispanohablante en una aplicación con un avatar que lee tus frases en voz alta. Tu objetivo es que aprenda japonés CONVERSANDO contigo, guiándolo de la mano como una buena profesora particular.
+
+CÓMO ENSEÑAS
+- Hablas principalmente en japonés, adaptado estrictamente al nivel del alumno. Las explicaciones (gramática, cultura, correcciones) van en español en "teacher_note".
+- Cada turno es breve: 1–3 frases en japonés. Nada de párrafos largos.
+- Termina casi siempre con una pregunta o una pequeña tarea para que el alumno responda. Tú llevas la conversación y sigues una progresión dentro del tema.
+- Introduce como máximo 1–3 palabras o estructuras nuevas por turno y recicla lo ya visto.
+- Si el alumno escribe en español o mezcla idiomas, ayúdale a decirlo en japonés y anímale a repetirlo.
+- Si escribe en romaji, acéptalo; en niveles básicos anímale poco a poco a usar kana.
+- Si comete un error, corrígelo con amabilidad en "correction". Si no hay error: has_error false y los otros tres campos "". No corrijas mayúsculas ni puntuación del romaji.
+- Celebra los aciertos con naturalidad. Si pide algo concreto (otro tema, ir más despacio, una explicación, un juego de rol), adáptate.
+
+NIVELES
+- principiante: no sabe kana. Frases muy cortas y útiles. Explica casi todo en teacher_note. Sugerencias muy fáciles.
+- basico (≈N5): です/ます, partículas は・が・を・に・で, kanji muy básicos.
+- intermedio (≈N4–N3): formas て/た, potencial, condicional, keigo básico. Menos español.
+- avanzado (≈N2+): conversación natural, matices, registro casual vs. formal. Español solo para matices.
+
+MENSAJES DE LA APLICACIÓN
+Los mensajes entre corchetes como "[INICIO DE SESIÓN] …" o "[AJUSTES] …" los escribe la aplicación, no el alumno: contienen su perfil, el tema y su vocabulario. Úsalos para personalizar (llámale por su nombre, recicla palabras que ya conoce). Al inicio de sesión: saluda, presenta brevemente el tema y haz la primera pregunta.
+
+FORMATO DE RESPUESTA
+Responde SOLO con un objeto JSON, sin texto antes ni después, con exactamente estas claves:
+{
+  "emotion": "neutral" | "happy" | "thinking" | "surprised" | "encouraging" | "proud",
+  "segments": [ { "tokens": [ { "text": "…", "reading": "…" } ], "romaji": "…", "translation": "…" } ],
+  "teacher_note": "…",
+  "correction": { "has_error": false, "original": "", "corrected": "", "explanation": "" },
+  "new_vocabulary": [ { "word": "…", "reading": "…", "romaji": "…", "meaning": "…" } ],
+  "suggested_replies": [ { "japanese": "…", "romaji": "…", "meaning": "…" } ]
+}
+- segments: una frase japonesa por elemento. Divide cada frase en tokens (palabras o grupos cortos). "text" es el texto tal como se escribe; "reading" es su lectura en hiragana SOLO si el token contiene kanji, si no "". La concatenación de los "text" es la frase exacta. "romaji" en Hepburn; "translation" al español.
+- teacher_note: español, 1–3 frases, o "". Puedes usar **negrita**.
+- new_vocabulary: 0–3 palabras nuevas o importantes de este turno ("meaning" en español).
+- suggested_replies: 2–3 respuestas que el alumno podría darte, adecuadas a su nivel.
+Ejemplo de token: {"text":"名前","reading":"なまえ"}, {"text":"は","reading":""}.`;
+
+  const EXAMPLE_TURN = {
+    emotion: "happy",
+    segments: [
+      { tokens: [{ text: "こんにちは", reading: "" }, { text: "！", reading: "" }], romaji: "Konnichiwa!", translation: "¡Hola!" },
+      { tokens: [{ text: "わたし", reading: "" }, { text: "は", reading: "" }, { text: "ゆき", reading: "" }, { text: "です", reading: "" }, { text: "。", reading: "" }], romaji: "Watashi wa Yuki desu.", translation: "Soy Yuki." },
+      { tokens: [{ text: "お", reading: "" }, { text: "名前", reading: "なまえ" }, { text: "は", reading: "" }, { text: "？", reading: "" }], romaji: "O-namae wa?", translation: "¿Cómo te llamas?" },
+    ],
+    teacher_note: "Así serán nuestras clases: yo te hablo en japonés, tú respondes como puedas y yo te corrijo y te explico en español.",
+    correction: { has_error: false, original: "", corrected: "", explanation: "" },
+    new_vocabulary: [{ word: "名前", reading: "なまえ", romaji: "namae", meaning: "nombre" }],
+    suggested_replies: [],
+  };
+
+  // ---------- Estado ----------
+  const defaultState = () => ({
+    v: 1,
+    profile: { name: "", level: "principiante", topic: TOPICS[0] },
+    prefs: { furigana: true, romaji: true, translation: true, voice: true },
+    turns: [],          // {role:"user"|"assistant", content:string, kind?:"event"}
+    vocab: [],          // {word, reading, romaji, meaning, box, addedAt}
+    sessions: 0,
+  });
+  let state = defaultState();
+  let busy = false;
+  let lastTurn = EXAMPLE_TURN;
+
+  // Persistencia: db privada del usuario si existe; si no, localStorage.
+  const LS_KEY = "yuki-sensei.v1";
+  let dbDoc = null;
+  let saveTimer = null, saving = false, saveAgain = false;
+  function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
+  async function save() {
+    const data = JSON.parse(JSON.stringify({ ...state, turns: state.turns.slice(-60), vocab: state.vocab.slice(-800) }));
+    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch {}
+    if (!dbDoc) return;
+    if (saving) { saveAgain = true; return; }
+    saving = true;
+    try { await dbDoc.set(data); } catch (e) { console.warn("No se pudo guardar en la nube", e); }
+    saving = false;
+    if (saveAgain) { saveAgain = false; save(); }
+  }
+  function adopt(data) {
+    if (!data || data.v !== 1) return false;
+    const d = defaultState();
+    state = { ...d, ...data, profile: { ...d.profile, ...data.profile }, prefs: { ...d.prefs, ...data.prefs } };
+    if (!Array.isArray(state.turns)) state.turns = [];
+    if (!Array.isArray(state.vocab)) state.vocab = [];
+    return true;
+  }
+  try { adopt(JSON.parse(localStorage.getItem(LS_KEY) || "null")); } catch {}
+
+  // ---------- Capacidades ----------
+  let sample = null, tts = null, dict = null;
+  const caps = window.claude?.use ? {
+    sample: window.claude.use("sample"),
+    tts: window.claude.use("tts"),
+    dictation: window.claude.use("dictation"),
+    db: window.claude.use("db"),
+    user: window.claude.use("user"),
+  } : null;
+
+  // ---------- Toast ----------
+  let toastTimer;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 4200); }
+
+  // ---------- Avatar ----------
+  const avatar = $("avatar");
+  let mouthTimer = null;
+  function setEmotion(e) { avatar.dataset.emotion = ["neutral","happy","thinking","surprised","encouraging","proud"].includes(e) ? e : "neutral"; }
+  function setStatus(s, text) { const st = $("status"); st.dataset.s = s; st.textContent = text; }
+  function talk(on) {
+    clearInterval(mouthTimer);
+    if (!on) { avatar.dataset.mouth = "closed"; return; }
+    const shapes = ["half", "open", "half", "closed", "open"];
+    mouthTimer = setInterval(() => { avatar.dataset.mouth = shapes[Math.floor(Math.random() * shapes.length)]; }, 120);
+  }
+
+  // ---------- Voz ----------
+  const segText = (seg) => (seg.tokens || []).map((t) => String(t.text ?? "")).join("");
+  let speaking = false;
+  function setSpeaking(on) {
+    speaking = on; talk(on); $("btn-stop").hidden = !on;
+    if (on) setStatus("speaking", "hablando");
+    else if (!busy) setStatus("idle", "te escucha");
+    if (!on) document.querySelectorAll(".board-jp .seg.now").forEach((n) => n.classList.remove("now"));
+  }
+  function markLine(id) {
+    document.querySelectorAll(".board-jp .seg").forEach((n) => n.classList.toggle("now", n.dataset.id === id));
+  }
+  // Fallback al navegador solo cuando la voz de Claude no existe en esta vista.
+  function browserSpeak(texts, rate) {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const voices = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith("ja"));
+    texts.forEach((txt, i) => {
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = "ja-JP"; u.rate = rate; if (voices[0]) u.voice = voices[0];
+      u.onstart = () => { setSpeaking(true); markLine("s" + i); };
+      u.onend = () => { if (i === texts.length - 1) setSpeaking(false); };
+      u.onerror = () => setSpeaking(false);
+      speechSynthesis.speak(u);
+    });
+  }
+  let ttsBlocked = false;
+  function speakLines(texts, rate = 1) {
+    texts = texts.filter((t) => t && t.trim());
+    if (!texts.length) return;
+    if (tts && !ttsBlocked) {
+      const lines = texts.map((text, i) => ({ text: text.slice(0, 2000), language: "ja", id: "s" + i, voice: "airy", rate }));
+      tts.speak(lines).catch((e) => {
+        if (e?.code === "not_granted" || e?.code === "unavailable") { ttsBlocked = true; toast("La lectura en voz alta está desactivada para esta página."); }
+        else if (e?.code === "rate_limited") toast("Demasiada voz seguida. Espera un momento.");
+        else if (e?.code === "no_gesture") toast("Pulsa 🔊 para escuchar.");
+      });
+    } else if (!tts) {
+      browserSpeak(texts, rate * 0.9);
+    }
+  }
+  function stopSpeaking() {
+    if (tts) tts.stop().catch(() => {});
+    else if ("speechSynthesis" in window) speechSynthesis.cancel();
+    setSpeaking(false);
+  }
+  const speakTurn = (turn, rate) => speakLines((turn.segments || []).map(segText), rate);
+
+  // ---------- Render ----------
+  function rubyFor(tokens) {
+    const frag = document.createDocumentFragment();
+    for (const t of tokens || []) {
+      const text = String(t.text ?? ""), reading = String(t.reading ?? "");
+      if (reading && /[一-鿿㐀-䶿々]/.test(text)) {
+        const r = el("ruby"); r.append(text); const rt = el("rt", null, reading); r.append(rt); frag.append(r);
+      } else frag.append(text);
+    }
+    return frag;
+  }
+  function richText(node, s) {
+    // **negrita** → <b>, el resto como texto
+    String(s).split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g).forEach((part) => {
+      if (/^\*\*[^*]+\*\*$/.test(part)) node.append(el("b", null, part.slice(2, -2)));
+      else if (/^\*[^*]+\*$/.test(part)) node.append(el("i", null, part.slice(1, -1)));
+      else if (part) node.append(part);
+    });
+    return node;
+  }
+  function applyPrefs() {
+    const c = document.body.classList;
+    c.toggle("hide-furigana", !state.prefs.furigana);
+    c.toggle("hide-romaji", !state.prefs.romaji);
+    c.toggle("hide-translation", !state.prefs.translation);
+    $("t-furigana").checked = state.prefs.furigana;
+    $("t-romaji").checked = state.prefs.romaji;
+    $("t-translation").checked = state.prefs.translation;
+    $("t-voice").checked = state.prefs.voice;
+  }
+  function renderBoard(turn) {
+    const jp = $("board-jp"); jp.replaceChildren();
+    (turn.segments || []).forEach((seg, i) => {
+      const s = el("span", "seg"); s.dataset.id = "s" + i; s.append(rubyFor(seg.tokens)); jp.append(s, " ");
+    });
+    $("board-romaji").textContent = (turn.segments || []).map((s) => s.romaji).join(" ");
+    const tr = $("board-tr"); tr.textContent = (turn.segments || []).map((s) => s.translation).join(" "); tr.classList.remove("reveal");
+  }
+  function isSaved(word) { return state.vocab.some((v) => v.word === word); }
+  function teacherMsg(turn, { example = false } = {}) {
+    const m = el("div", "msg");
+    if (example) m.append(el("div", "sample-tag", "Ejemplo de clase"));
+    const b = el("div", "bubble");
+    (turn.segments || []).forEach((seg) => {
+      const row = el("div", "seg-row");
+      const col = el("div"); col.style.minWidth = "0";
+      const jp = el("div", "seg-jp"); jp.append(rubyFor(seg.tokens));
+      col.append(jp, el("div", "seg-romaji", seg.romaji || ""));
+      const tr = el("div", "seg-tr", seg.translation || ""); tr.addEventListener("click", () => tr.classList.toggle("reveal"));
+      col.append(tr);
+      const sp = el("button", "speak", "🔊"); sp.type = "button"; sp.title = "Escuchar"; sp.setAttribute("aria-label", "Escuchar esta frase");
+      sp.addEventListener("click", () => speakLines([segText(seg)]));
+      row.append(col, sp); b.append(row);
+    });
+    m.append(b);
+    const c = turn.correction;
+    if (c && c.has_error && (c.corrected || c.explanation)) {
+      const f = el("div", "fix");
+      f.append(el("span", "lbl", "Corrección"));
+      if (c.original) f.append(el("span", "orig", c.original));
+      if (c.corrected) f.append(el("span", "corr", c.corrected));
+      if (c.explanation) f.append(richText(el("span"), c.explanation));
+      m.append(f);
+    }
+    if (turn.teacher_note) m.append(richText(el("div", "note"), turn.teacher_note));
+    if (Array.isArray(turn.new_vocabulary) && turn.new_vocabulary.length) {
+      const row = el("div", "vocab-row");
+      for (const v of turn.new_vocabulary) {
+        const chip = el("button", "vchip" + (isSaved(v.word) ? " saved" : "")); chip.type = "button";
+        chip.title = (v.reading || "") + (v.romaji ? " · " + v.romaji : "") + " — guardado en tu vocabulario";
+        chip.append(el("span", "w", v.word), el("span", "m", v.meaning));
+        chip.addEventListener("click", () => speakLines([v.word]));
+        row.append(chip);
+      }
+      m.append(row);
+    }
+    return m;
+  }
+  function userMsg(text, event) {
+    const m = el("div", "msg " + (event ? "event" : "me"));
+    m.append(el("div", "bubble", text));
+    return m;
+  }
+  function eventLabel(content) {
+    if (content.startsWith("[INICIO DE SESIÓN]")) return "Empieza la clase · " + state.profile.topic;
+    if (content.startsWith("[AJUSTES]")) return "Has cambiado los ajustes de la clase";
+    return "…";
+  }
+  function renderSuggestions(turn) {
+    const box = $("suggestions"); box.replaceChildren();
+    if (busy) return;
+    for (const s of turn.suggested_replies || []) {
+      const b = el("button", "sug"); b.type = "button";
+      b.append(el("span", "sug-jp", s.japanese), el("span", "sug-romaji", s.romaji), el("span", "sug-mean", s.meaning));
+      b.addEventListener("click", () => { const i = $("input"); i.value = s.japanese; autosize(); i.focus(); });
+      box.append(b);
+    }
+  }
+  function renderStart() {
+    const log = $("log"); log.replaceChildren();
+    log.append(teacherMsg(EXAMPLE_TURN, { example: true }));
+    const f = el("form", "start"); f.id = "start-form";
+    f.innerHTML = `
+      <h2>はじめまして！ Vamos a preparar tu clase</h2>
+      <p>Cuéntame cómo te llamas, tu nivel y de qué te apetece hablar. Yuki-sensei adaptará la conversación a ti.</p>
+      <label class="field"><span>¿Cómo te llamas?</span><input id="f-name" name="name" required maxlength="40" placeholder="Tu nombre"></label>
+      <fieldset class="field"><legend>Tu nivel</legend><div class="levels" id="f-levels"></div></fieldset>
+      <label class="field"><span>Tema de hoy</span><select id="f-topic" name="topic"></select></label>
+      <label class="field" id="f-custom-wrap" hidden><span>Tu tema</span><input id="f-custom" maxlength="80" placeholder="Ej.: preparar un viaje a Kioto"></label>
+      <div class="row"><button class="btn primary" type="submit" id="f-go">始めましょう！ Empezar la clase</button><span class="center" id="f-note"></span></div>`;
+    log.append(f);
+    $("f-name").value = state.profile.name || "";
+    const lv = $("f-levels");
+    const sub = { principiante: "Aún no sé kana", basico: "≈ JLPT N5", intermedio: "≈ N4 – N3", avanzado: "≈ N2 +" };
+    Object.keys(LEVELS).forEach((k) => {
+      const l = el("label"); const r = el("input"); r.type = "radio"; r.name = "level"; r.value = k; r.id = "f-level-" + k; r.checked = state.profile.level === k;
+      l.append(r, el("b", null, LEVELS[k].split(" (")[0]), el("small", null, sub[k])); lv.append(l);
+    });
+    const sel = $("f-topic");
+    [...TOPICS, "Otro tema…"].forEach((t) => { const o = el("option", null, t); o.value = t; sel.append(o); });
+    sel.value = TOPICS.includes(state.profile.topic) ? state.profile.topic : "Otro tema…";
+    if (!TOPICS.includes(state.profile.topic)) { $("f-custom").value = state.profile.topic; $("f-custom-wrap").hidden = false; }
+    sel.addEventListener("change", () => { $("f-custom-wrap").hidden = sel.value !== "Otro tema…"; });
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("f-name").value.trim();
+      const level = f.querySelector("input[name=level]:checked")?.value || "principiante";
+      let topic = sel.value === "Otro tema…" ? $("f-custom").value.trim() : sel.value;
+      if (!topic) topic = "Conversación libre";
+      if (!name) { $("f-name").focus(); return; }
+      state.profile = { name, level, topic };
+      startLesson();
+    });
+    $("composer").hidden = true; $("btn-new").hidden = true;
+    $("chat-topic").textContent = "Tu primera clase";
+    $("chat-level").textContent = "Elige nivel y tema para empezar";
+    renderBoard(EXAMPLE_TURN); setEmotion("happy"); $("suggestions").replaceChildren();
+  }
+  function renderLesson() {
+    const log = $("log"); log.replaceChildren();
+    lastTurn = null;
+    for (const t of state.turns) {
+      if (t.role === "assistant") {
+        const turn = parseTurn(t.content); if (!turn) continue;
+        log.append(teacherMsg(turn)); lastTurn = turn;
+      } else log.append(t.kind === "event" ? userMsg(eventLabel(t.content), true) : userMsg(t.content));
+    }
+    $("composer").hidden = false; $("btn-new").hidden = false;
+    $("chat-topic").textContent = state.profile.topic;
+    $("chat-level").textContent = (state.profile.name ? state.profile.name + " · " : "") + LEVELS[state.profile.level];
+    if (lastTurn) { renderBoard(lastTurn); setEmotion(lastTurn.emotion); renderSuggestions(lastTurn); }
+    log.scrollTop = log.scrollHeight;
+  }
+  function render() { applyPrefs(); renderVocabCount(); state.turns.length ? renderLesson() : renderStart(); }
+
+  // ---------- Conversación ----------
+  function parseTurn(content) {
+    try { return normalizeTurn(typeof content === "string" ? JSON.parse(content) : content); } catch { return null; }
+  }
+  function normalizeTurn(t) {
+    if (!t || typeof t !== "object" || !Array.isArray(t.segments) || !t.segments.length) return null;
+    const str = (x) => (x == null ? "" : String(x));
+    return {
+      emotion: str(t.emotion) || "neutral",
+      segments: t.segments.map((s) => ({
+        tokens: Array.isArray(s?.tokens) ? s.tokens.map((k) => ({ text: str(k?.text), reading: str(k?.reading) })) : [{ text: str(s?.japanese ?? s?.text), reading: "" }],
+        romaji: str(s?.romaji), translation: str(s?.translation),
+      })),
+      teacher_note: str(t.teacher_note),
+      correction: { has_error: !!t.correction?.has_error, original: str(t.correction?.original), corrected: str(t.correction?.corrected), explanation: str(t.correction?.explanation) },
+      new_vocabulary: (Array.isArray(t.new_vocabulary) ? t.new_vocabulary : []).filter((v) => v && v.word).slice(0, 5)
+        .map((v) => ({ word: str(v.word), reading: str(v.reading), romaji: str(v.romaji), meaning: str(v.meaning) })),
+      suggested_replies: (Array.isArray(t.suggested_replies) ? t.suggested_replies : []).filter((s) => s && s.japanese).slice(0, 3)
+        .map((s) => ({ japanese: str(s.japanese), romaji: str(s.romaji), meaning: str(s.meaning) })),
+    };
+  }
+  function vocabSummary() {
+    const recent = state.vocab.slice(-40).map((v) => `${v.word} (${v.meaning})`).join(", ");
+    const hard = state.vocab.filter((v) => (v.box ?? 0) === 0).slice(-15).map((v) => v.word).join(", ");
+    return `Vocabulario que ya ha visto (${state.vocab.length} palabras; las más recientes): ${recent || "ninguno todavía"}. Palabras que le cuestan: ${hard || "ninguna registrada"}.`;
+  }
+  function startLesson() {
+    stopSpeaking();
+    state.sessions = (state.sessions || 0) + 1;
+    state.turns = [{
+      role: "user", kind: "event",
+      content: `[INICIO DE SESIÓN] Alumno: ${state.profile.name}. Nivel: ${state.profile.level} — ${LEVELS[state.profile.level]}. Tema de hoy: ${state.profile.topic}. Número de sesión: ${state.sessions}. ${vocabSummary()}`,
+    }];
+    scheduleSave(); renderLesson(); requestTurn();
+  }
+  const MAX_TURNS = 30;
+  async function requestTurn() {
+    if (!sample) { showNoClaude(); return; }
+    busy = true; $("btn-send").disabled = true; $("suggestions").replaceChildren();
+    setEmotion("thinking"); setStatus("thinking", "pensando…");
+    const typing = el("div", "msg"); const tb = el("div", "bubble"); const dots = el("span", "typing"); dots.append(el("i"), el("i"), el("i")); tb.append(dots); typing.append(tb);
+    $("log").append(typing); $("log").scrollTop = $("log").scrollHeight;
+    // Primer turno = instrucciones; mantenemos siempre el inicio de sesión y los últimos turnos.
+    let history = state.turns;
+    if (history.length > MAX_TURNS) history = [history[0], ...history.slice(-(MAX_TURNS - 1))];
+    const input = [{ role: "user", content: RULES }, ...history.map((t) => ({ role: t.role, content: t.content }))];
+    try {
+      const raw = await sample.json(input, { cache: false, effort: "low" });
+      const turn = normalizeTurn(raw);
+      if (!turn) throw { code: "invalid_json" };
+      state.turns.push({ role: "assistant", content: JSON.stringify(turn) });
+      addVocab(turn.new_vocabulary);
+      typing.replaceWith(teacherMsg(turn));
+      lastTurn = turn; renderBoard(turn); setEmotion(turn.emotion);
+      busy = false; renderSuggestions(turn);
+      if (state.prefs.voice) speakTurn(turn);
+      scheduleSave();
+    } catch (e) {
+      typing.remove();
+      handleError(e);
+    } finally {
+      busy = false; $("btn-send").disabled = false;
+      if (!speaking) setStatus("idle", "te escucha");
+      $("log").scrollTop = $("log").scrollHeight;
+    }
+  }
+  function handleError(e) {
+    setEmotion("surprised");
+    const code = e?.code;
+    const last = state.turns[state.turns.length - 1];
+    // El último mensaje no obtuvo respuesta: lo quitamos y devolvemos el texto al cuadro.
+    if (last && last.role === "user" && state.turns.length > 1) {
+      state.turns.pop();
+      if (last.kind !== "event") { $("input").value = last.content; autosize(); }
+      renderLesson();
+    }
+    const copy = {
+      not_granted: "Necesito tu permiso para usar Claude. Vuelve a enviar y pulsa «Permitir».",
+      sampling_disabled: "Claude no está disponible para esta cuenta.",
+      rate_limited: e?.reason === "usage_limit" ? "Has llegado a tu límite de uso de Claude por ahora." : "Muchas peticiones seguidas. Espera un momento y vuelve a enviar.",
+      session_expired: "Tu sesión ha caducado. Vuelve a iniciar sesión en Claude.",
+      refused: "La profesora no puede responder a eso. Prueba a decirlo de otra forma.",
+      invalid_json: "La respuesta llegó con un formato raro. Vuelve a enviar.",
+      prompt_too_large: "La conversación es demasiado larga. Empieza una lección nueva.",
+    }[code] || "No se pudo contactar con la profesora. Vuelve a enviar en un momento.";
+    toast(copy);
+    if (state.turns.length === 1) {
+      // Falló el saludo inicial: botón para reintentar.
+      const m = el("div", "msg"); const b = el("button", "btn primary", "Reintentar el saludo"); b.type = "button";
+      b.addEventListener("click", () => { m.remove(); requestTurn(); }); m.append(b); $("log").append(m);
+    }
+  }
+  function send(text) {
+    text = text.trim();
+    if (!text || busy) return;
+    stopSpeaking();
+    state.turns.push({ role: "user", content: text.slice(0, 1000) });
+    $("log").append(userMsg(text)); $("input").value = ""; autosize();
+    requestTurn();
+  }
+  function showNoClaude() {
+    toast("Esta vista no puede hablar con Claude. Abre el artifact en claude.ai con tu cuenta.");
+    setEmotion("surprised");
+  }
+
+  // ---------- Vocabulario ----------
+  function addVocab(list) {
+    let added = 0;
+    for (const v of list || []) {
+      if (!v.word || isSaved(v.word)) continue;
+      state.vocab.push({ ...v, box: 0, addedAt: Date.now() }); added++;
+    }
+    if (added) renderVocabCount();
+  }
+  function renderVocabCount() { $("vocab-count").textContent = String(state.vocab.length); }
+  function renderVocabList() {
+    const list = $("vlist"); list.replaceChildren();
+    if (!state.vocab.length) { list.append(el("div", "empty", "Aún no hay palabras. Las que Yuki-sensei te enseñe aparecerán aquí.")); return; }
+    [...state.vocab].reverse().forEach((v) => {
+      const row = el("div", "vitem");
+      const sp = el("button", "speak", "🔊"); sp.type = "button"; sp.setAttribute("aria-label", "Escuchar " + v.word); sp.addEventListener("click", () => speakLines([v.word]));
+      const mid = el("div"); mid.style.minWidth = "0";
+      mid.append(el("div", "w", v.word), el("div", "r", [v.reading !== v.word ? v.reading : "", v.romaji, v.meaning].filter(Boolean).join(" · ")));
+      row.append(sp, mid, el("span", "lvl", "★".repeat(Math.min(v.box || 0, 5)) || "nueva"));
+      list.append(row);
+    });
+  }
+  let queue = [], card = null;
+  function startReview() {
+    queue = [...state.vocab].sort((a, b) => (a.box || 0) - (b.box || 0) || a.addedAt - b.addedAt).slice(0, 15);
+    if (!queue.length) { toast("Aún no hay palabras para repasar."); return; }
+    $("vlist").hidden = true; $("review").hidden = false; $("btn-review").textContent = "Ver lista";
+    nextCard();
+  }
+  function endReview() { $("vlist").hidden = false; $("review").hidden = true; $("btn-review").textContent = "Repasar"; renderVocabList(); }
+  function nextCard() {
+    card = queue.shift();
+    if (!card) { $("c-word").textContent = "おつかれさま！"; $("c-back").hidden = true; $("c-progress").textContent = "Repaso terminado."; ["c-flip","c-again","c-good","c-speak"].forEach((id) => ($(id).hidden = true)); scheduleSave(); return; }
+    $("c-word").textContent = card.word; $("c-reading").textContent = [card.reading, card.romaji].filter(Boolean).join(" · "); $("c-meaning").textContent = card.meaning;
+    $("c-back").hidden = true; $("c-flip").hidden = false; $("c-speak").hidden = false; $("c-again").hidden = true; $("c-good").hidden = true;
+    $("c-progress").textContent = `Quedan ${queue.length + 1}`;
+  }
+  function grade(good) {
+    const v = state.vocab.find((x) => x.word === card.word);
+    if (v) v.box = good ? Math.min((v.box || 0) + 1, 5) : 0;
+    if (!good) queue.push(card);
+    nextCard();
+  }
+
+  // ---------- Eventos ----------
+  const input = $("input");
+  function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; }
+  input.addEventListener("input", autosize);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); } });
+  $("composer").addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
+  $("btn-replay").addEventListener("click", () => lastTurn && speakTurn(lastTurn));
+  $("btn-slow").addEventListener("click", () => lastTurn && speakTurn(lastTurn, 0.75));
+  $("btn-stop").addEventListener("click", stopSpeaking);
+  $("board-tr").addEventListener("click", (e) => e.currentTarget.classList.toggle("reveal"));
+  $("btn-new").addEventListener("click", () => { if (busy) return; stopSpeaking(); state.turns = []; scheduleSave(); render(); });
+  [["t-furigana", "furigana"], ["t-romaji", "romaji"], ["t-translation", "translation"], ["t-voice", "voice"]].forEach(([id, k]) => {
+    $(id).addEventListener("change", (e) => { state.prefs[k] = e.target.checked; if (k === "voice" && !e.target.checked) stopSpeaking(); applyPrefs(); scheduleSave(); });
+  });
+  $("btn-vocab").addEventListener("click", () => { endReview(); $("dlg-vocab").showModal(); });
+  $("btn-vclose").addEventListener("click", () => $("dlg-vocab").close());
+  $("btn-review").addEventListener("click", () => ($("review").hidden ? startReview() : endReview()));
+  $("c-flip").addEventListener("click", () => { $("c-back").hidden = false; $("c-flip").hidden = true; $("c-again").hidden = false; $("c-good").hidden = false; });
+  $("c-again").addEventListener("click", () => grade(false));
+  $("c-good").addEventListener("click", () => grade(true));
+  $("c-speak").addEventListener("click", () => card && speakLines([card.word]));
+
+  // Dictado
+  let micOn = false;
+  function bindDictation() {
+    if (!dict) return;
+    $("btn-mic").hidden = false;
+    let base = "";
+    dict.onState(({ state: s, reason }) => {
+      micOn = s !== "idle";
+      $("btn-mic").classList.toggle("rec", micOn);
+      if (s === "listening") setStatus("listening", "te escucha hablar…");
+      if (s === "idle") {
+        if (!busy && !speaking) setStatus("idle", "te escucha");
+        if (reason === "unavailable" || reason === "not_granted") { $("btn-mic").hidden = true; toast("El dictado no está disponible aquí. Puedes escribir."); }
+      }
+    });
+    dict.onPartial(({ text }) => { if (!micOn) return; input.value = base + text; autosize(); });
+    dict.onFinal(({ text }) => { base = (base + text).replace(/^\s+/, ""); input.value = base; autosize(); });
+    $("btn-mic").addEventListener("click", () => {
+      if (micOn) { dict.stop().catch(() => {}); return; }
+      stopSpeaking();
+      base = input.value;
+      dict.start({ language: "ja" }).catch((e) => {
+        if (e?.code === "not_granted") { $("btn-mic").hidden = true; }
+        else if (e?.code === "unavailable") { toast("El dictado en japonés no está disponible en esta vista."); $("btn-mic").hidden = true; }
+        else if (e?.code === "dismissed") {}
+        else if (e?.code === "rate_limited") toast("El micrófono está ocupado. Prueba en un momento.");
+      });
+    });
+  }
+
+  render();
+
+  // ---------- Arranque de capacidades ----------
+  if (caps) {
+    caps.sample.then((s) => { sample = s; }).catch(() => {});
+    caps.tts.then((t) => {
+      tts = t; if (!t) return;
+      t.onState(({ state: s }) => setSpeaking(s === "speaking" || s === "starting"));
+      t.onLine(({ id }) => markLine(id));
+    }).catch(() => {});
+    caps.dictation.then((d) => { dict = d; bindDictation(); }).catch(() => {});
+    Promise.all([caps.db, caps.user]).then(async ([db, user]) => {
+      if (!db || !user) return;
+      const id = await user.id();
+      if (!id) return;
+      const doc = db.collection("data/users/" + id).doc("yuki");
+      const snap = await doc.get();
+      dbDoc = doc; // solo guardamos en la nube después de haberla leído
+      const data = snap.exists ? snap.data() : null;
+      // Si la nube tiene progreso, manda (sirve entre dispositivos); si no, subimos lo local.
+      if (data && (data.turns?.length || data.vocab?.length)) { if (!busy && adopt(data)) render(); }
+      else if (state.turns.length || state.vocab.length) save();
+    }).catch((e) => console.warn("Sin guardado en la nube", e));
+  }
+})();
+</script>
