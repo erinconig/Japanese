@@ -135,7 +135,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .board-jp rt { font-size: 11px; color: var(--board-dim); }
 .board-romaji { color: var(--board-dim); font-size: 14px; }
 .board-tr { font-size: 14px; }
-.board-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.board-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+.voice-mode { font-size: 12px; color: var(--board-dim); }
 .board .chip { background: transparent; color: var(--board-ink); border-color: color-mix(in srgb, var(--board-ink) 35%, transparent); }
 
 /* Chat */
@@ -302,6 +303,7 @@ dialog::backdrop { background: rgb(10 14 30 / .45); }
           <button class="btn chip" id="btn-replay" type="button">🔊 Escuchar</button>
           <button class="btn chip" id="btn-slow" type="button">🐢 Despacio</button>
           <button class="btn chip" id="btn-stop" type="button" hidden>■ Parar</button>
+          <span class="voice-mode" id="voice-mode">Voz: comprobando…</span>
         </div>
       </div>
     </section>
@@ -501,38 +503,85 @@ Ejemplo de token: {"text":"名前","reading":"なまえ"}, {"text":"は","readin
   function markLine(id) {
     document.querySelectorAll(".board-jp .seg").forEach((n) => n.classList.toggle("now", n.dataset.id === id));
   }
-  // Fallback al navegador solo cuando la voz de Claude no existe en esta vista.
+  // ---- Voz del navegador (reserva) ----
+  let ttsBlocked = false;     // el usuario la desactivó: no sustituir por otra voz
+  let ttsBroken = false;      // no disponible / falló: usar la del navegador
+  let ttsChecked = false;     // ya sabemos si la vista ofrece la voz de Claude
+  const hasBrowserVoice = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+  let jaVoice = null;
+  function pickJaVoice() {
+    if (!hasBrowserVoice) return;
+    const vs = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith("ja"));
+    const pref = /kyoko|nanami|google|haruka|ayumi|o-ren|female/i;
+    jaVoice = vs.find((v) => pref.test(v.name)) || vs[0] || null;
+    updateVoiceMode();
+  }
+  if (hasBrowserVoice) { pickJaVoice(); try { speechSynthesis.addEventListener("voiceschanged", pickJaVoice); } catch {} }
   function browserSpeak(texts, rate) {
-    if (!("speechSynthesis" in window)) return;
+    if (!hasBrowserVoice) { toast("Esta vista no permite reproducir voz. Abre el artifact en Chrome o Edge en el ordenador."); return; }
+    if (!jaVoice) pickJaVoice();
     speechSynthesis.cancel();
-    const voices = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith("ja"));
+    let started = false;
     texts.forEach((txt, i) => {
       const u = new SpeechSynthesisUtterance(txt);
-      u.lang = "ja-JP"; u.rate = rate; if (voices[0]) u.voice = voices[0];
-      u.onstart = () => { setSpeaking(true); markLine("s" + i); };
+      u.lang = "ja-JP"; u.rate = rate; if (jaVoice) u.voice = jaVoice;
+      u.onstart = () => { started = true; setSpeaking(true); markLine("s" + i); };
       u.onend = () => { if (i === texts.length - 1) setSpeaking(false); };
-      u.onerror = () => setSpeaking(false);
+      u.onerror = (ev) => { setSpeaking(false); if (ev.error && ev.error !== "interrupted" && ev.error !== "canceled") toast("La voz del navegador falló (" + ev.error + ")."); };
       speechSynthesis.speak(u);
     });
+    // Algunos navegadores ignoran la voz en silencio (sin voz japonesa o bloqueada en el marco).
+    setTimeout(() => {
+      if (!started && !speechSynthesis.speaking) {
+        toast(jaVoice ? "El navegador no reprodujo la voz. Prueba en Chrome o Edge." : "Tu sistema no tiene una voz japonesa instalada. Añádela en los ajustes de voz del sistema o usa Chrome.");
+      }
+    }, 2500);
   }
-  let ttsBlocked = false;
+
+  // ---- Elección de voz: la de Claude si esta vista la ofrece ----
+  function voiceMode() {
+    if (tts && !ttsBlocked && !ttsBroken) return "claude";
+    if (ttsBlocked) return "off";
+    return hasBrowserVoice ? "browser" : "none";
+  }
+  function updateVoiceMode() {
+    const m = voiceMode(), n = $("voice-mode");
+    if (!n) return;
+    n.textContent = !ttsChecked && !tts ? "Voz: comprobando…"
+      : m === "claude" ? "Voz: Claude"
+      : m === "browser" ? (jaVoice ? "Voz: navegador (" + jaVoice.name.slice(0, 24) + ")" : "Voz: navegador · sin voz japonesa")
+      : m === "off" ? "Voz desactivada en Permisos"
+      : "Sin voz en esta vista";
+  }
   function speakLines(texts, rate = 1) {
     texts = texts.filter((t) => t && t.trim());
     if (!texts.length) return;
-    if (tts && !ttsBlocked) {
+    const m = voiceMode();
+    if (m === "claude") {
       const lines = texts.map((text, i) => ({ text: text.slice(0, 2000), language: "ja", id: "s" + i, voice: "airy", rate }));
       tts.speak(lines).catch((e) => {
-        if (e?.code === "not_granted" || e?.code === "unavailable") { ttsBlocked = true; toast("La lectura en voz alta está desactivada para esta página."); }
-        else if (e?.code === "rate_limited") toast("Demasiada voz seguida. Espera un momento.");
-        else if (e?.code === "no_gesture") toast("Pulsa 🔊 para escuchar.");
+        const code = e?.code;
+        if (code === "stopped") return;
+        if (code === "not_granted") { ttsBlocked = true; updateVoiceMode(); toast("La lectura en voz alta está desactivada para esta página. Actívala en el menú Permisos del artifact."); }
+        else if (code === "unavailable" || code === "upstream_error" || code === "invalid_argument") {
+          ttsBroken = true; updateVoiceMode();
+          toast("La voz de Claude no está disponible (" + code + "). Uso la voz del navegador.");
+          browserSpeak(texts, rate * 0.9);
+        }
+        else if (code === "rate_limited") toast("Demasiada voz seguida. Espera un momento y pulsa 🔊.");
+        else if (code === "no_gesture") toast("Pulsa 🔊 Escuchar para oír la frase.");
+        else if (code === "busy") toast("El micrófono está en uso. Para el dictado y pulsa 🔊.");
+        else toast("No se pudo reproducir la voz (" + (code || "error") + ").");
       });
-    } else if (!tts) {
+    } else if (m === "browser" || m === "none") {
       browserSpeak(texts, rate * 0.9);
+    } else {
+      toast("La lectura en voz alta está desactivada. Actívala en el menú Permisos del artifact.");
     }
   }
   function stopSpeaking() {
-    if (tts) tts.stop().catch(() => {});
-    else if ("speechSynthesis" in window) speechSynthesis.cancel();
+    if (tts && voiceMode() === "claude") tts.stop().catch(() => {});
+    if (hasBrowserVoice) speechSynthesis.cancel();
     setSpeaking(false);
   }
   const speakTurn = (turn, rate) => speakLines((turn.segments || []).map(segText), rate);
@@ -894,15 +943,21 @@ Ejemplo de token: {"text":"名前","reading":"なまえ"}, {"text":"は","readin
   }
 
   render();
+  if (!caps) { ttsChecked = true; updateVoiceMode(); }
 
   // ---------- Arranque de capacidades ----------
   if (caps) {
     caps.sample.then((s) => { sample = s; }).catch(() => {});
+    setTimeout(() => { if (!ttsChecked) { ttsChecked = true; updateVoiceMode(); } }, 11000);
     caps.tts.then((t) => {
-      tts = t; if (!t) return;
-      t.onState(({ state: s }) => setSpeaking(s === "speaking" || s === "starting"));
+      tts = t; ttsChecked = true; updateVoiceMode(); if (!t) return;
+      t.onState(({ state: s, reason }) => {
+        setSpeaking(s === "speaking" || s === "starting");
+        if (s === "idle" && reason === "not_granted") { ttsBlocked = true; updateVoiceMode(); }
+        if (s === "idle" && (reason === "unavailable" || reason === "upstream_error")) { ttsBroken = true; updateVoiceMode(); toast("La voz de Claude falló (" + reason + "). Pulsa 🔊 para usar la del navegador."); }
+      });
       t.onLine(({ id }) => markLine(id));
-    }).catch(() => {});
+    }).catch(() => { ttsChecked = true; updateVoiceMode(); });
     caps.dictation.then((d) => { dict = d; bindDictation(); }).catch(() => {});
     Promise.all([caps.db, caps.user]).then(async ([db, user]) => {
       if (!db || !user) return;
